@@ -7,9 +7,8 @@ explains it in detail.
   scripts load their own toolchain with `module`, so nothing has to be loaded by hand. They start with
   `module --force purge`, so modules you loaded yourself are not used by the build (your own shell is not
   affected: the scripts run in their own process).
-  - QUDA is built with `Stages/2026 GCC/14.3.0`, `CMake`, `Ruby/3.4.7`, `CUDA`, `OpenMPI`, `MPI-settings/CUDA`,
-    `HDF5` and `FlexiBLAS`.
-  - quda_laph is built, and its jobs run, with the same modules except `Ruby`.
+  - QUDA and quda_laph are built, and the jobs run, with `Stages/2026 GCC/14.3.0`, `CMake`, `CUDA`, `OpenMPI`,
+    `MPI-settings/CUDA`, `HDF5` and `FlexiBLAS`.
 - **NVIDIA A100 GPUs** (`sm_80`). The architecture is set in `quda-build/aux_scripts/setup_env.sh`, the place to
   change it for another GPU generation (see
   [Configuring the build scripts](https://github.com/Tag-E/distillation_workspace/wiki/Configuring-the-build-scripts#targeting-another-gpu)).
@@ -50,8 +49,9 @@ chmod +x quda-build/*.sh quda-laph-build/*.sh
 
 This fetches QUDA's `develop` branch at its known-good ("stable") pinned commit, configures it for JURECA's
 A100s, builds it, and installs it to `quda-build/install/quda`. The script can be run from any directory. If a
-previous build exists, it asks before removing it. The default build is the one quda_laph's exponential clover
-term needs (see [Clover term build options](https://github.com/Tag-E/distillation_workspace/wiki/Clover-term-build-options)).
+previous build exists, it asks before removing it. The default build has the clover options that quda_laph's
+exponential clover term needs, but upstream QUDA does not implement that term: for `exponential_clover: true`, build
+a QUDA that does, from its own repository (see [Clover term build options](https://github.com/Tag-E/distillation_workspace/wiki/Clover-term-build-options#which-quda)).
 
 [Building QUDA](https://github.com/Tag-E/distillation_workspace/wiki/Building-QUDA) describes every step and every CMake flag;
 [Choosing a branch, commit, or fork](https://github.com/Tag-E/distillation_workspace/wiki/Choosing-a-branch-commit-or-fork) shows how to build something else.
