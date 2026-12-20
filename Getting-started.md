@@ -62,7 +62,8 @@ a QUDA that does, from its own repository (see [Clover term build options](https
 ./quda-laph-build/build-quda-laph.sh
 ```
 
-This fetches quda_laph's `develop` branch at its known-good commit, links it against the QUDA install of
+This fetches quda_laph - the fork [Tag-E/quda_laph](https://github.com/Tag-E/quda_laph), branch `gen-peramb` - at its
+known-good commit, links it against the QUDA install of
 step 3, and installs the `quda_laph` executable to `quda-laph-build/install/quda_laph/bin/`. If the QUDA install
 is missing, the script offers to build QUDA first (answer `y`), so steps 3 and 4 can also be done by this one
 command. See [Building quda_laph](https://github.com/Tag-E/distillation_workspace/wiki/Building-quda_laph).
@@ -98,8 +99,13 @@ Edit `run_details/my_run.yaml`: at least `cluster.account` (your budget), `clust
 directory on scratch storage; the example's `{homefolder}/run_folders/{ensemble_name}` is fine), the config
 number(s), the `ensemble` block, and the `jobs` you want. The example writes every output under `paths.homefolder`,
 in the structured file system of the [production layout](https://github.com/Tag-E/distillation_workspace/wiki/The-run_details-yaml#production-mode): keep its
-paths, and every file is found by its kind, ensemble and config number. Every file in `run_details/` except
-`example.yaml` is git-ignored, so account names and paths never reach GitHub.
+paths, and every file is found by its kind, ensemble and config number. Every file in `run_details/` except the
+examples is git-ignored, so account names and paths never reach GitHub.
+
+For production, copy the two workflow examples instead: `example_compute_eigvec.yaml` (job 1, the LapH eigenvectors
+of each config) and `example_compute_genper.yaml` (job 2, the generalized and ordinary perambulators from those
+eigenvectors, submitted once job 1 has finished); see
+[The two jobs of production](https://github.com/Tag-E/distillation_workspace/wiki/Job-types#the-two-jobs-of-production).
 [The run_details yaml](https://github.com/Tag-E/distillation_workspace/wiki/The-run_details-yaml) explains every key, and
 [Job types](https://github.com/Tag-E/distillation_workspace/wiki/Job-types) the jobs.
 
@@ -118,8 +124,8 @@ and a submit script, by default under the home folder, and links them from a fol
 [Generating jobs](https://github.com/Tag-E/distillation_workspace/wiki/Generating-jobs)). `run_jobs.py` runs every submit script, which makes the run directory on
 scratch, submits the job script and writes the job's run log (see [Submitting jobs](https://github.com/Tag-E/distillation_workspace/wiki/Submitting-jobs)).
 
-`run_jobs.py` submits all jobs at once, with no ordering between them. If some jobs read what others write (a
-`checks` or `merge` job after `perams` jobs), submit them in stages: see
+`run_jobs.py` submits all jobs at once, with no ordering between them. If some jobs read or write what others write
+(e.g. two jobs of one perambulator file), submit them in stages: see
 [Submitting jobs](https://github.com/Tag-E/distillation_workspace/wiki/Submitting-jobs#dependent-jobs).
 
 ## 8. Find the results

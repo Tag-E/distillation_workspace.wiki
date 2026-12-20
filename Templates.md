@@ -21,20 +21,19 @@ The XML is split into small pieces:
 | File (under `jinja_templates/`) | Content |
 | --- | --- |
 | `input_file.xml.jinja` | the `<QudaLaph>` skeleton, which picks the tasks of the job's type |
-| `input_file_xml_imports/task_smear_gauge_field.xml.jinja` | `SMEAR_GAUGE_FIELD` |
-| `input_file_xml_imports/task_smear_quark_field.xml.jinja` | `SMEAR_QUARK_FIELD` |
+| `input_file_xml_imports/task_smear_gauge_field.xml.jinja` | `SMEAR_GAUGE_FIELD` (`eigvecs` jobs, and `perams` and `gen_perams` jobs unless `run_smearing` is false) |
+| `input_file_xml_imports/task_smear_quark_field.xml.jinja` | `SMEAR_QUARK_FIELD` (the same jobs) |
 | `input_file_xml_imports/task_laph_quark_perambulators.xml.jinja` | `LAPH_QUARK_PERAMBULATORS` (`perams` jobs) |
-| `input_file_xml_imports/task_laph_check_perambulators.xml.jinja` | `LAPH_CHECK_PERAMBULATORS` (`checks` jobs) |
-| `input_file_xml_imports/task_laph_merge_perambulators.xml.jinja` | `LAPH_MERGE_PERAMBULATORS` (`merge` jobs) |
 | `input_file_xml_imports/task_laph_gener_perambulators.xml.jinja` | `LAPH_GENER_PERAMBULATORS` (`gen_perams` jobs) |
 | `input_file_xml_imports/info_blocks.xml.jinja` | the `*Info` blocks that several tasks share: lattice, QUDA precisions, gauge configuration, smearing, action, eigensolver, file lists |
 | `input_file_xml_imports/inverter_info.xml.jinja` | `<InverterInfo>`, with the multigrid preconditioner |
-| `input_file_xml_imports/computation_sets.xml.jinja` | `<ComputationSet>` and `<CheckSet>`: what a task computes or checks |
+| `input_file_xml_imports/computation_sets.xml.jinja` | `<ComputationSet>`: what a task computes |
 
-Each piece is a Jinja **macro** with explicit arguments, so every file states what it needs. The places where the
-XML depends on the quda_laph build (`develop` or `ccmake_compat`, see
-[Build variant detection](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection)) are visible as `{% if variant == "develop" %}` blocks. Tag
-names and placement follow quda_laph's own source.
+Each piece is a Jinja **macro** with explicit arguments, so every file states what it needs. Tag names and placement
+follow the source of quda_laph's fork, commit `5deb7e3` and later, the only builds `generate_jobs.py` accepts (see
+[the minimum version](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection#the-minimum-version)).
+Until workspace commit `5f70b9d`, the places where upstream's `develop` and `ccmake_compat` differed were
+`{% if variant == "develop" %}` blocks.
 
 ## Conventions
 

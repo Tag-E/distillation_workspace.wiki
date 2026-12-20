@@ -1,14 +1,14 @@
 quda_laph writes all its output in HDF5: the smeared gauge field, the LapH eigenvectors and eigenvalues, the
 perambulators and the generalized perambulators. These files are what the data analysis reads: one file per physics
 object, with the axes in a fixed order, the conventions written into the file, and no quda_laph format to decode.
-Every `perams` and `gen_perams` job then **checks** its files at its end, in the same SLURM job: that each one
+Every job then **checks** its files at its end, in the same SLURM job: that each one
 exists, is the file the job was to write, and is complete. You do nothing for it: generate and submit the jobs as
 usual ([Generating jobs](https://github.com/Tag-E/distillation_workspace/wiki/Generating-jobs), [Submitting jobs](https://github.com/Tag-E/distillation_workspace/wiki/Submitting-jobs)).
 
-This needs the fork's branch `gen-peramb` at quda_laph commit `3710ed8` or later (`5deb7e3` or later for
-`gen_perams` jobs; `73138ba` adds the synchronisation of the MPI ranks between the steps of a parallel write, use it
-or later). `generate_jobs.py` refuses any other build (see
-[the HDF5 probe](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection#hdf5-output)).
+This needs the fork's branch `gen-peramb` at quda_laph commit `5deb7e3` or later (`73138ba` adds the
+synchronisation of the MPI ranks between the steps of a parallel write; the known-good commit is newer still).
+`generate_jobs.py` refuses any other build (see
+[the minimum version](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection#the-minimum-version)).
 Earlier quda_laph builds, and upstream's `develop` and `ccmake_compat`, wrote binary files that the workspace converted
 to HDF5 afterwards; see [Files of the earlier conversion](#files-of-the-earlier-conversion).
 
@@ -19,29 +19,31 @@ For a quick look at the perambulators a job wrote, the pion correlator of each f
 
 | File | yaml key | Default (the production layout) | One per |
 | --- | --- | --- | --- |
-| smeared gauge field | `smeared_gauge_file_name` | `{homefolder}/h5_data/{ensemble_name}/smeared_gauge_field/cfg{cfg}/smeared_gauge_field_ens{ensemble_name}_cfg{cfg}.h5` | config |
+| smeared gauge field (optional) | `smeared_gauge_file_name` | `{homefolder}/h5_data/{ensemble_name}/smeared_gauge_field/cfg{cfg}/smeared_gauge_field_ens{ensemble_name}_cfg{cfg}.h5` | config |
 | LapH eigenvectors (with their eigenvalues) | `smeared_quark_file_stub` | `{homefolder}/h5_data/{ensemble_name}/eigenvectors/cfg{cfg}/eigenvector_ens{ensemble_name}_cfg{cfg}.h5` | config |
 | LapH eigenvalues | `laph_eigenvalues_file_name` | `{homefolder}/h5_data/{ensemble_name}/eigenvalues/cfg{cfg}/eigenvalue_ens{ensemble_name}_cfg{cfg}.h5` | config |
 | perambulators | `file_name_stub` of a perambulator file list | `{homefolder}/h5_data/{ensemble_name}/perambulators/cfg{cfg}/tsrc{tsrc}/perambulator_{flavor}_tsrc{tsrc}_ens{ensemble_name}_cfg{cfg}.h5` | config and source time |
 | generalized perambulators | `file_name_stub` of a `gen_perams` task's `file_list` | `{homefolder}/h5_data/{ensemble_name}/gen_perambulators/cfg{cfg}/tsrc{tsrc}/tsnk{tsnk}/gen_perambulator_{flavor}_tsrc{tsrc}_tsnk{tsnk}_ens{ensemble_name}_cfg{cfg}.h5` | config and (source, sink) pair |
 
-Only `laph_eigenvalues_file_name` has a default when it is left out; the other keys are required (with
-`paths.production: true`, every one of them must be the path shown, see
+`laph_eigenvalues_file_name` has a default when it is left out, and `smeared_gauge_file_name` may be left out, so that
+no smeared gauge field is written; the other keys are required (with `paths.production: true`, every path given must
+be the one shown, see
 [Production mode](https://github.com/Tag-E/distillation_workspace/wiki/The-run_details-yaml#production-mode)).
 What each job writes - its *manifest*, which the check reads - is decided by `generate_jobs.py`, from the job's own
 computations:
 
-- every `perams` and `gen_perams` job: the smeared gauge field and the eigenvectors of its config, and the eigenvalue
-  file. quda_laph writes the eigenvalue file only when it computes the eigenvectors, so a job that found the
-  eigenvectors on disk has none: it is reported as *absent*, not as an error (the eigenvector file holds the same
-  eigenvalues);
+- every job that runs the smearing (an `eigvecs` job, and a `perams` or `gen_perams` job unless its `run_smearing`
+  is false): the eigenvectors of its config, the eigenvalue file, and the smeared gauge field if the job names it.
+  quda_laph writes the eigenvalue file only when it computes the eigenvectors, so a job that found the eigenvectors
+  on disk has none: it is reported as *absent*, not as an error (the eigenvector file holds the same eigenvalues). A
+  job without the smearing only reads the eigenvector file, which is not part of its manifest;
 - a `perams` job: the perambulators of every `source_time` of its computations;
 - a `gen_perams` job: the generalized perambulators of every (`source_time`, `sink_time`) pair, and the ordinary
   perambulators it writes alongside: those of `source_time`, and those of `sink_time`, which quda_laph writes only
   when it inverts the sink leg (see [Generalized perambulators](https://github.com/Tag-E/distillation_workspace/wiki/Generalized-perambulators)). A sink time without a file
   is reported as *absent*, not as an error.
 
-`checks` and `merge` jobs read and write perambulator files too, but are not checked. `generate_jobs.py` prints
+`generate_jobs.py` prints
 `HDF5 files: <n> file(s) of about <size> GB in total for this batch`.
 
 ## File names
@@ -283,13 +285,20 @@ printed into SLURM's output and appended to the [run log](https://github.com/Tag
 --- H5 check (wiki/HDF5-files.md) ---
 Manifest   : /p/scratch/myproj/doe1/production/run_folders/A653/cfg2000/h5_check/perams_cfg2000_timestamp20261217_101010/manifest.json
 Files      : 5 ok, 1 absent
-  ok         smeared_gauge_field                /p/scratch/…/smeared_gauge_field_ensA653_cfg2000.h5
-  ok         eigenvectors                       /p/scratch/…/eigenvector_ensA653_cfg2000.h5
-  absent     eigenvalues (optional)             /p/scratch/…/eigenvalue_ensA653_cfg2000.h5 - quda_laph writes the eigenvalue file only when it computes the eigenvectors, …
-  ok         perambulators tsrc 0               /p/scratch/…/tsrc0/perambulator_ud_tsrc0_ensA653_cfg2000.h5
+  ok         smeared_gauge_field                382.22 MB  /p/scratch/…/smeared_gauge_field_ensA653_cfg2000.h5
+  ok         eigenvectors                         3.19 GB  /p/scratch/…/eigenvector_ensA653_cfg2000.h5
+  absent     eigenvalues (optional)                        /p/scratch/…/eigenvalue_ensA653_cfg2000.h5 - quda_laph writes the eigenvalue file only when it computes the eigenvectors, …
+  ok         perambulators tsrc 0               122.89 MB  /p/scratch/…/tsrc0/perambulator_ud_tsrc0_ensA653_cfg2000.h5
   …
+Data       : 3.94 GB in 5 file(s) (smeared_gauge_field 382.22 MB, eigenvectors 3.19 GB, perambulators 368.67 MB)
 Status     : ok
 ```
+
+Each file line gives the file's size on disk (blank for a file that does not exist), and the `Data       :` line the
+total of the files on disk and the total per kind. The units are decimal: 1 GB = $`{10^9}`$ bytes, as
+`generate_jobs.py` prints its estimate. quda_laph allocates the data sets of a file in full when it creates it, so an
+incomplete file already has its final size: the size does not tell whether a file is complete (its attribute
+`complete` does).
 
 The `Manifest   :` line is where `analyze_perambulators.py --jobid` finds the job's files. The manifest itself is
 in the job's work directory `<run dir>/h5_check/<job folder>/`, one per job and generation.
@@ -468,7 +477,7 @@ gone:
 
 | Message | Cause and fix |
 | --- | --- |
-| `This quda_laph build does not write HDF5 files` (from `generate_jobs.py`) | The installed quda_laph writes binary files (upstream, or the fork before `3710ed8`). Rebuild from the fork, see [the HDF5 probe](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection#hdf5-output). |
+| `This quda_laph build is older than commit 5deb7e3 …` (from `generate_jobs.py`) | The installed quda_laph is upstream's, or the fork's from before `5deb7e3` (whose generalized perambulators, or all files, were binary). Rebuild from the fork, see [the minimum version](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection#the-minimum-version). |
 | `paths.h5_… is no longer a key`, `h5_conversion is no longer a key` | A yaml of the time of the conversion: see [Files of the earlier conversion](#files-of-the-earlier-conversion). |
 | `H5 check FAILED: could not load the modules '…'` | A module of `cluster.h5_modules` does not exist in the job's environment (Stage, toolchain). Check with `module spider h5py`, then set `cluster.h5_modules` in the yaml, generate the jobs again, and check the finished jobs by hand. |
 | `python3 (…) cannot import numpy and h5py` | The modules load but provide no h5py: fix `cluster.h5_modules`. |

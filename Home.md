@@ -1,6 +1,6 @@
 These pages document **distillation_workspace**: the scripts that build
-[QUDA](https://github.com/lattice/quda) and [quda_laph](https://github.com/cosmon-collaboration/quda_laph) on
-JURECA, the GPU cluster of the Jülich Supercomputing Centre (JSC), and the `quda-laph-run/` tools that turn one
+[QUDA](https://github.com/lattice/quda) and quda_laph - the fork [Tag-E/quda_laph](https://github.com/Tag-E/quda_laph)
+of [cosmon-collaboration/quda_laph](https://github.com/cosmon-collaboration/quda_laph) - on JURECA, the GPU cluster of the Jülich Supercomputing Centre (JSC), and the `quda-laph-run/` tools that turn one
 yaml file into quda_laph jobs and submit them. The [README](https://github.com/Tag-E/distillation_workspace) of the repository is the short overview.
 These pages give the details: every option, every yaml key, what each script does step by step, and why.
 
@@ -33,10 +33,10 @@ These pages give the details: every option, every yaml key, what each script doe
 ### Building QUDA and quda_laph
 
 - [Building QUDA](https://github.com/Tag-E/distillation_workspace/wiki/Building-QUDA): what `build-quda.sh` does, its options and its CMake configuration
-- [Building quda_laph](https://github.com/Tag-E/distillation_workspace/wiki/Building-quda_laph): what `build-quda-laph.sh` does, and the two build layouts
-- [Choosing a branch, commit, or fork](https://github.com/Tag-E/distillation_workspace/wiki/Choosing-a-branch-commit-or-fork): `--branch`, `--commit`,
-  `--interactive`, `--repo-url`, `--repo-path`, and quda_laph branches that add tasks, such as the fork with the
-  generalized perambulators
+- [Building quda_laph](https://github.com/Tag-E/distillation_workspace/wiki/Building-quda_laph): what `build-quda-laph.sh` does, its options and its CMake configuration
+- [Choosing a branch, commit, or fork](https://github.com/Tag-E/distillation_workspace/wiki/Choosing-a-branch-commit-or-fork): `--commit`,
+  `--interactive`, `--repo-path`, and for QUDA `--branch` and `--repo-url`; building a local checkout of the fork
+  with the generalized perambulators
 - [Build configuration logs](https://github.com/Tag-E/distillation_workspace/wiki/Build-configuration-logs): the record that every build leaves behind
 - [Cleaning up](https://github.com/Tag-E/distillation_workspace/wiki/Cleaning-up): what the clean scripts remove, and what they keep
 - [Configuring the build scripts](https://github.com/Tag-E/distillation_workspace/wiki/Configuring-the-build-scripts): modules, compilers, GPU architecture,
@@ -49,13 +49,14 @@ These pages give the details: every option, every yaml key, what each script doe
 - [The run_details yaml](https://github.com/Tag-E/distillation_workspace/wiki/The-run_details-yaml): reference of the `cluster`, `paths`, `ensemble` and `jobs`
   sections, the placeholders of paths, where the files of each job go, the folders that are created, production
   mode and testing mode
-- [Job types](https://github.com/Tag-E/distillation_workspace/wiki/Job-types): `perams`, `checks` and `merge` jobs
+- [Job types](https://github.com/Tag-E/distillation_workspace/wiki/Job-types): `eigvecs` and `perams` jobs, the two jobs per config of production
+  (`run_smearing: false`), and the removed `checks` and `merge` jobs
 - [Generalized perambulators](https://github.com/Tag-E/distillation_workspace/wiki/Generalized-perambulators): `gen_perams` jobs
 - [Generating jobs](https://github.com/Tag-E/distillation_workspace/wiki/Generating-jobs): `generate_jobs.py`, the generated files, and the rounding of floats
 - [Submitting jobs](https://github.com/Tag-E/distillation_workspace/wiki/Submitting-jobs): the submit script, `run_jobs.py`, run directories and job order
 - [Run logs](https://github.com/Tag-E/distillation_workspace/wiki/Run-logs): the log of every submitted job, where it is and its copies, and the GPU monitor
 - [HDF5 files](https://github.com/Tag-E/distillation_workspace/wiki/HDF5-files): the HDF5 files quda_laph writes, their names, layout and conventions, the
-  check at the end of every `perams` and `gen_perams` job, concurrent jobs, restarts and memory, and the record of
+  check at the end of every job, concurrent jobs, restarts and memory, and the record of
   production files
 - [Perambulator analysis](https://github.com/Tag-E/distillation_workspace/wiki/Perambulator-analysis): a quick look at a run's perambulators, the pion correlator of
   each file with checks of the data, at the end of the job (`run_jobs.py --analyze`) or by hand
@@ -63,7 +64,7 @@ These pages give the details: every option, every yaml key, what each script doe
   eigenvectors, perambulators, generalized perambulators, logs) and writes a report of where they differ
 - [Devel data](https://github.com/Tag-E/distillation_workspace/wiki/Devel-data): the record of what development runs (`production: false`) produce, and
   `clean_devel_data.py`, which shows that data and deletes it
-- [Build variant detection](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection): how the tools find out which quda_laph is installed
+- [Build variant detection](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection): the probes of the installed quda_laph (its minimum version, the exponentiated clover term)
 - [Templates](https://github.com/Tag-E/distillation_workspace/wiki/Templates): the Jinja templates of every generated file
 - [Testing](https://github.com/Tag-E/distillation_workspace/wiki/Testing): the test venv for development machines, the regression tests, the linters and the
   checks of these pages
@@ -72,8 +73,8 @@ These pages give the details: every option, every yaml key, what each script doe
 
 - [Clover term build options](https://github.com/Tag-E/distillation_workspace/wiki/Clover-term-build-options): `QUDA_CLOVER_DYNAMIC`, `QUDA_CLOVER_RECONSTRUCT`,
   the exponential clover term, and the QUDA it needs
-- [quda_laph branches](https://github.com/Tag-E/distillation_workspace/wiki/quda_laph-branches): `develop` and `ccmake_compat`, the workarounds for the latter, and
-  the layout of the fork's `gen-peramb`
+- [quda_laph branches](https://github.com/Tag-E/distillation_workspace/wiki/quda_laph-branches): the fork's `gen-peramb`, the only quda_laph supported, and
+  what became of upstream's `develop` and `ccmake_compat`
 - [Troubleshooting](https://github.com/Tag-E/distillation_workspace/wiki/Troubleshooting): error messages, their causes and their fixes, and known limitations
 
 ## About these pages

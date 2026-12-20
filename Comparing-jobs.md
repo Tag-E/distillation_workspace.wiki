@@ -48,8 +48,8 @@ Its time grows with the size of the files: run it where the files are.
 | `--skip SECTION` | Leave a section out (repeatable): `inputs`, `logs`, `gauge`, `eigen`, `perambulators`, `gen_perambulators`. |
 
 **The default pair.**
-- Job B is the most recently submitted *finished* job: a `perams` or `gen_perams` job whose run log names the
-  manifest of its HDF5 files, i.e. one that has reached its HDF5 check.
+- Job B is the most recently submitted *finished* job: a job, of any type, whose run log names the manifest of its
+  HDF5 files, i.e. one that has reached its HDF5 check.
 - Job A is the most recent finished job submitted before it with the same ensemble, configuration, job type and
   lattice.
 
@@ -58,7 +58,8 @@ with another configuration. When job B has no earlier run, the comparison stops 
 `--jobids` then.
 
 **Which jobs can be compared.**
-- `checks` and `merge` jobs write no data of their own, so they cannot be compared.
+- The `checks` and `merge` jobs of earlier versions (workspace commit `5f70b9d` and before) wrote no data of their
+  own, so they cannot be compared.
 - Two jobs must be on the same ensemble, configuration and lattice; otherwise the comparison stops with exit
   status 2.
 - Jobs of different types (a `perams` and a `gen_perams` job) share their gauge field, eigenvectors and

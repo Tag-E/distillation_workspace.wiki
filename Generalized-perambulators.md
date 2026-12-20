@@ -29,8 +29,7 @@ It projects the solutions it already has onto the LapH eigenvectors, with no ext
   run actually inverts the sink leg. If all the generalized records of a computation are already on file, the sink
   leg is skipped, and missing $`{\tau(\cdot, t_f)}`$ records are not filled in.
 
-They go to a separate file list, `perambulator_file_list`, in the same file format as a `perams` job, so `checks`
-and `merge` jobs can read them. A source is inverted if either its generalized or its ordinary records are
+They go to a separate file list, `perambulator_file_list`, in the same file format as a `perams` job. A source is inverted if either its generalized or its ordinary records are
 missing, and only the missing kind is written. Records already on file are kept.
 
 ## The full set by default
@@ -115,35 +114,14 @@ $`{N_q}`$ is:
 
 ## Which quda_laph builds can run them
 
-**The task exists only on quda_laph branches that add it**: it is not on upstream `develop` or `ccmake_compat`. It
-is on the branch `gen-peramb` of the fork [Tag-E/quda_laph](https://github.com/Tag-E/quda_laph).
-[Building a private branch that adds tasks](https://github.com/Tag-E/distillation_workspace/wiki/Choosing-a-branch-commit-or-fork#building-a-private-branch-that-adds-tasks)
-shows how to build it.
-
-`generate_jobs.py` always checks the installed binary for the task, even when `--variant` is given (which only
-says which XML layout the build uses, not which tasks it has), and refuses `gen_perams` jobs with a rebuild hint
-if the task is not there. It looks for `LAPH_GENER_PERAM`, the first 16 bytes of the task name (see
-[Build variant detection](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection#why-only-16-bytes)). The task name is stored in the same way
-as the `LAPH_CHECK_PERAMBULATORS` name that the variant probe finds, so a refusal means the task really is
-missing.
-
-The generated XML has the layout of quda_laph commit `beacecc` and later, where the task also writes the ordinary
-perambulators. An earlier build of the task (commit `49eb768`) aborts on that XML, because of the second
-`<FileListInfo>`. So `generate_jobs.py` also checks for `PerambulatorFile`, the first 16 bytes of the
-`PerambulatorFileListInfo` tag, which only the newer version contains. If that check fails, it refuses with a
-hint to update the checkout and rebuild.
-
-The [momenta of the current](#momenta-of-the-current) need commit `5bec64d` or later. Earlier builds of the task
-ignore `<InsertionMomentumSquaredMax>` and compute zero momentum only, so `generate_jobs.py` also checks for
-`InsertionMomentu`, the first 16 bytes of the tag. Without it, it refuses a task that asks for
-`insertion_momentum_squared_max` > 0, and every `gen_perams` job in production; otherwise it warns and generates the
-jobs (see [the momentum probe](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection#the-momentum-probe)).
-
-The generated XML also relies on the defaults of commit `5a27c74` (the [full set](#the-full-set-by-default)): it
-has no `<InsertionGammas>` and no insertion times unless the yaml selects them, which earlier builds of the task
-reject. So `generate_jobs.py` checks for `TestingMode` as well, the tag that commit introduced, and refuses a build
-without it in the same way. A build that fails this check has the earlier form of the task, which needs explicit
-lists: rebuild it from the current checkout of the branch.
+**The task exists only on the fork**: the branch `gen-peramb` of
+[Tag-E/quda_laph](https://github.com/Tag-E/quda_laph), the only quda_laph the workspace builds (see
+[Building quda_laph](https://github.com/Tag-E/distillation_workspace/wiki/Building-quda_laph)). Every build that
+`generate_jobs.py` accepts, commit `5deb7e3` or later (see
+[the minimum version](https://github.com/Tag-E/distillation_workspace/wiki/Build-variant-detection#the-minimum-version)),
+has everything the generated XML relies on: the ordinary perambulators written by the same task (commit `beacecc`),
+the [full set](#the-full-set-by-default) by default (`5a27c74`), the [momenta of the current](#momenta-of-the-current)
+(`5bec64d`) and the files in HDF5 (`5deb7e3`).
 
 Since commit `305cc6c`, a build of the task contracts the sink and source legs either on the CPU or on the GPU
 (with cuBLAS), as chosen when quda_laph is built: on the GPU by default here, see
@@ -154,14 +132,16 @@ contraction on …`, and the timing report at the end of the task splits the con
 
 ## The yaml
 
-The job has the same shape as a `perams` job: `smeared_gauge_file_name`, `smeared_quark_file_stub`, the optional
-`laph_eigenvalues_file_name` and `smear_quark_field` (see [Job types](https://github.com/Tag-E/distillation_workspace/wiki/Job-types#keys-of-a-perams-job)), then
-the tasks:
+The job has the same shape as a `perams` job: `run_smearing`, `smeared_quark_file_stub`, the optional
+`smeared_gauge_file_name`, `laph_eigenvalues_file_name` and `smear_quark_field` (see
+[Job types](https://github.com/Tag-E/distillation_workspace/wiki/Job-types#keys-of-a-perams-job)), then the tasks. In
+production it is usually the second of the
+[two jobs per config](https://github.com/Tag-E/distillation_workspace/wiki/Job-types#the-two-jobs-of-production), with
+`run_smearing: false`: it reads the eigenvectors of an `eigvecs` job (`run_details/example_compute_genper.yaml`).
 
 ```yaml
 - type: gen_perams
   slurm: {nodes: 4, gpus_per_node: 4, time: "04:00:00", npartitions: [2, 2, 2, 2]}
-  smeared_gauge_file_name: smeared_gauge_field_{cfg}
   smeared_quark_file_stub: smeared_quark_field_{cfg}
   gen_perambulator_tasks:
     - file_list:                       # generalized perambulators
@@ -213,8 +193,6 @@ With [`testing_mode: true`](https://github.com/Tag-E/distillation_workspace/wiki
 | `computation_set.insertion_gammas` | no | `<InsertionGammas>`, one `<Gamma>` each | The inserted matrices $`{\Gamma}`$ (below). Left out (the default), the 16 matrices of [the full set](#the-full-set-by-default) are used and no tag is written. Other lists need [testing mode](https://github.com/Tag-E/distillation_workspace/wiki/The-run_details-yaml#testing-mode). |
 | `computation_set.computations` | yes | one `<Computation>` each | Source and sink times, and optionally insertion times and source eigenvectors (below). |
 
-The options are the same for every build, since the task exists only on branches based on `develop`.
-
 ## Rules
 
 All of these, except when to run the jobs, are checked when the jobs are generated. They are the errors quda_laph
@@ -257,22 +235,20 @@ itself would raise, but only after the job had waited in the queue and done the 
   the stub is fixed, so this means one value for all the `gen_perams` tasks of the yaml.
 - **`file_list.file_name_stub`** (generalized perambulators) must differ from every ordinary perambulator stub in
   the same yaml, including the task's own `perambulator_file_list`. Ordinary stubs are the ones used by
-  `perams`/`checks`/`merge` jobs and by every `gen_perams` `perambulator_file_list`. Generalized and ordinary
+  `perams` jobs and by every `gen_perams` `perambulator_file_list`. Generalized and ordinary
   perambulator files have different layouts, and `generate_jobs.py` refuses a shared stub. The stubs are compared
   as paths, with `{homefolder}`, `{account}`, `{userid}` and `{ensemble_name}` filled in but `{cfg}`, `{date}`
   and `{timestamp}` as written, so `{homefolder}/p_{cfg}` and the same path spelled out are one stub. The output
   is one HDF5 file per (source time, sink time): quda_laph replaces `{tsrc}` and `{tsnk}` in the stub, or appends
-  `_tsrc<t>_tsnk<t>` (see [File names](https://github.com/Tag-E/distillation_workspace/wiki/HDF5-files#file-names)). There is no check or merge task for these
-  files yet. The file of a pair holds its list of Dirac matrices, its insertion times and its momenta: every
+  `_tsrc<t>_tsnk<t>` (see [File names](https://github.com/Tag-E/distillation_workspace/wiki/HDF5-files#file-names)). The file of a pair holds its list of Dirac matrices, its insertion times and its momenta: every
   computation of a pair must select the same insertion times and Dirac matrices (`generate_jobs.py` refuses a yaml
   that does not), and files written with another list, e.g. by a test run with `insertion_gammas`, make quda_laph
   abort when it opens them. Give the new computation a new stub. The same holds for the momenta of the current:
   files written with another `insertion_momentum_squared_max` make quda_laph abort. `generate_jobs.py` cannot see the files already on disk: when you change the value for an ensemble
   whose files exist, move the old files away first (in production, where the stub is fixed), or give the new run a
   new stub.
-- **`perambulator_file_list.file_name_stub`** (ordinary perambulators) may be shared with `perams`/`checks`/`merge`
-  stubs, e.g. so that a `checks` job reads it, or so that all ordinary perambulators of a config end up in one file
-  list. The output is one HDF5 file per source time, as for `perams`. In
+- **`perambulator_file_list.file_name_stub`** (ordinary perambulators) may be shared with `perams` stubs, so that
+  all ordinary perambulators of a config end up in one file list. The output is one HDF5 file per source time, as for `perams`. In
   [production mode](https://github.com/Tag-E/distillation_workspace/wiki/The-run_details-yaml#production-mode) it must be the stub of the `perams` jobs, and
   `run_details/example.yaml` does the same. If a `perams` job and a `gen_perams` job write the **same** file (a
   source time of the one is a source or sink time of the other), don't run them for the same config at the same
@@ -286,9 +262,11 @@ itself would raise, but only after the job had waited in the queue and done the 
 
 ## Reusing the smearing of a `perams` job
 
-`SMEAR_GAUGE_FIELD` and `SMEAR_QUARK_FIELD` both skip their work when their output files already exist. Giving a
-`gen_perams` job the same `smeared_gauge_file_name`/`smeared_quark_file_stub` as a `perams` job of the same config
-(as `example.yaml` does) therefore reuses that job's LapH eigenvectors instead of recomputing them; the two jobs
-must then share the [LapH eigenvalue file](https://github.com/Tag-E/distillation_workspace/wiki/Job-types#the-laph-eigenvalue-file) too. The two jobs
+`SMEAR_QUARK_FIELD` skips the eigensolve when the eigenvector file exists already. Giving a `gen_perams` job the same
+`smeared_quark_file_stub` as a `perams` job of the same config (as `example.yaml` does) therefore reuses that job's
+LapH eigenvectors instead of recomputing them; the two jobs must then share the
+[LapH eigenvalue file](https://github.com/Tag-E/distillation_workspace/wiki/Job-types#the-laph-eigenvalue-file) too. The two jobs
 share the run directory `<output_dir>/cfg<NNNN>/`. If neither job has run yet for a config, don't run them at the
-same time: one could start reading the smeared files while the other is still writing them.
+same time: one could start reading the eigenvector file while the other is still writing it. With
+`run_smearing: false` the `gen_perams` job runs no smearing at all, and only reads the file (see
+[the two jobs of production](https://github.com/Tag-E/distillation_workspace/wiki/Job-types#the-two-jobs-of-production)).
